@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Voice Studio — Bangla & English TTS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #f0f0ec;
+      font-family: 'Syne', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem;
+    }
+    .tts-card {
+      width: 100%;
+      max-width: 700px;
+      background: #fff;
+      border: 1px solid #e0dfd8;
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    }
+    .header { display: flex; align-items: center; gap: 14px; margin-bottom: 1.75rem; }
+    .icon-wrap {
+      width: 50px; height: 50px; border-radius: 14px;
+      background: linear-gradient(135deg, #1D9E75, #0F6E56);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .icon-wrap svg { width: 26px; height: 26px; fill: white; }
+    .header-text h1 { font-size: 22px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px; }
+    .header-text p { font-size: 13px; color: #777; margin-top: 3px; }
+
+    /* Engine Selector */
+    .engine-section { margin-bottom: 1.25rem; }
+    .engine-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: block; }
+    .engine-tabs { display: flex; gap: 8px; }
+    .engine-tab {
+      flex: 1; padding: 10px 8px;
+      border: 1px solid #ddd; border-radius: 10px;
+      background: #f7f7f5; cursor: pointer;
+      font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 500;
+      color: #666; transition: all 0.18s; text-align: center;
+    }
+    .engine-tab.active { background: #1D9E75; border-color: #1D9E75; color: white; }
+    .engine-tab:not(.active):hover { background: #fff; color: #222; }
+    .engine-badge {
+      display: inline-block; font-size: 10px; padding: 1px 6px;
+      border-radius: 10px; margin-left: 4px; font-weight: 600;
+    }
+    .badge-google { background: #e8f5e9; color: #2e7d32; }
+    .badge-browser { background: #e3f2fd; color: #1565c0; }
+
+    /* Lang Tabs */
+    .lang-tabs { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .lang-tab {
+      flex: 1; padding: 10px;
+      border: 1px solid #ddd; border-radius: 10px;
+      background: #f7f7f5; cursor: pointer;
+      font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 500;
+      color: #666; transition: all 0.18s; text-align: center;
+    }
+    .lang-tab.active { background: #1D9E75; border-color: #1D9E75; color: white; }
+    .lang-tab:not(.active):hover { background: #fff; color: #222; }
+
+    /* Textarea */
+    .textarea-wrap { position: relative; margin-bottom: 1rem; }
+    #ttsText {
+      width: 100%; min-height: 160px;
+      border: 1px solid #ddd; border-radius: 12px;
+      padding: 14px 16px 30px;
+      font-size: 16px; font-family: 'Hind Siliguri', sans-serif;
+      line-height: 1.7; resize: vertical;
+      background: #f7f7f5; color: #1a1a1a;
+      transition: border-color 0.15s; outline: none;
+    }
+    #ttsText:focus { border-color: #1D9E75; background: #fff; }
+    #ttsText::placeholder { color: #aaa; }
+    .char-count { position: absolute; bottom: 10px; right: 12px; font-size: 11px; color: #bbb; }
+
+    /* Google Voice Panel */
+    .google-panel {
+      background: #f0fbf7; border: 1px solid #5DCAA5;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 1rem;
+    }
+    .google-panel-title { font-size: 12px; font-weight: 600; color: #0F6E56; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .voice-card {
+      padding: 10px 12px; border: 1px solid #9FE1CB;
+      border-radius: 10px; background: #fff; cursor: pointer;
+      transition: all 0.15s; text-align: center;
+    }
+    .voice-card:hover { border-color: #1D9E75; background: #e1f5ee; }
+    .voice-card.active { border-color: #1D9E75; background: #1D9E75; }
+    .voice-card.active .vc-name { color: white; }
+    .voice-card.active .vc-lang { color: #a0e8cc; }
+    .vc-icon { font-size: 20px; margin-bottom: 4px; }
+    .vc-name { font-size: 12px; font-weight: 600; color: #0F6E56; }
+    .vc-lang { font-size: 11px; color: #888; margin-top: 2px; }
+
+    /* Browser Voice Panel */
+    .browser-panel { margin-bottom: 1rem; }
+    .voice-select {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid #ddd; border-radius: 10px;
+      background: #f7f7f5; color: #333;
+      font-size: 13px; font-family: 'Syne', sans-serif;
+      cursor: pointer; outline: none;
+    }
+    .voice-select:focus { border-color: #1D9E75; }
+
+    /* Controls */
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+    .ctrl-group label { display: block; font-size: 11px; font-weight: 600; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .slider-row { display: flex; align-items: center; gap: 8px; }
+    .slider-row input[type=range] {
+      flex: 1; -webkit-appearance: none; height: 4px;
+      border-radius: 2px; background: #e0e0e0; outline: none;
+    }
+    .slider-row input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px;
+      border-radius: 50%; background: #1D9E75; cursor: pointer;
+    }
+    .slider-row input[type=range]::-moz-range-thumb {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #1D9E75; cursor: pointer; border: none;
+    }
+    .slider-val { font-size: 13px; font-weight: 600; color: #333; min-width: 36px; text-align: right; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-speak {
+      flex: 1; min-width: 120px; padding: 13px;
+      border-radius: 10px; border: none;
+      background: #1D9E75; color: white;
+      font-size: 15px; font-weight: 700;
+      font-family: 'Syne', sans-serif; cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-speak:hover { background: #178F67; }
+    .btn-speak:active { transform: scale(0.98); }
+    .btn-speak:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-icon {
+      padding: 13px 16px; border-radius: 10px;
+      border: 1px solid #ddd; background: #f7f7f5;
+      color: #555; font-size: 14px; font-weight: 500;
+      font-family: 'Syne', sans-serif; cursor: pointer;
+      transition: all 0.15s; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-icon:hover { background: #fff; color: #222; border-color: #bbb; }
+    .btn-record { border-color: #1D9E75; color: #0F6E56; background: #f0fbf7; }
+    .btn-record:hover { background: #e1f5ee !important; }
+
+    /* Status */
+    .status-bar {
+      margin-top: 1rem; padding: 10px 14px; border-radius: 10px;
+      background: #f7f7f5; border: 1px solid #e8e8e4;
+      font-size: 13px; color: #666;
+      display: flex; align-items: center; gap: 10px; min-height: 42px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #ccc; flex-shrink: 0; transition: background 0.2s; }
+    .dot.speaking  { background: #1D9E75; animation: pulse 1s infinite; }
+    .dot.loading   { background: #f59e0b; animation: pulse 0.7s infinite; }
+    .dot.recording { background: #E24B4A; animation: pulse 0.6s infinite; }
+    .dot.error     { background: #E24B4A; }
+    .dot.success   { background: #1D9E75; }
+    @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.35;} }
+
+    .wave-wrap { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+    .wave-bar { width: 3px; border-radius: 2px; background: #1D9E75; opacity: 0; }
+    .wave-wrap.active .wave-bar { opacity: 1; animation: wave-anim 0.8s ease-in-out infinite alternate; }
+    .wave-wrap.active .wave-bar:nth-child(1){animation-delay:0s;   height:10px;}
+    .wave-wrap.active .wave-bar:nth-child(2){animation-delay:.15s; height:18px;}
+    .wave-wrap.active .wave-bar:nth-child(3){animation-delay:.3s;  height:24px;}
+    .wave-wrap.active .wave-bar:nth-child(4){animation-delay:.15s; height:18px;}
+    .wave-wrap.active .wave-bar:nth-child(5){animation-delay:0s;   height:10px;}
+    @keyframes wave-anim{from{transform:scaleY(.4);}to{transform:scaleY(1);}}
+
+    /* Download */
+    .download-section { margin-top: 1.25rem; border-top: 1px solid #eee; padding-top: 1.25rem; display: none; }
+    .download-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    .recording-info { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #f7f7f5; border: 1px solid #e8e8e4; }
+    .rec-text { flex: 1; font-size: 13px; color: #666; }
+    .rec-text strong { color: #222; font-weight: 600; display: block; margin-bottom: 2px; }
+    .btn-dl {
+      padding: 9px 18px; border-radius: 8px; border: none;
+      background: #1D9E75; color: white;
+      font-size: 13px; font-weight: 700; font-family: 'Syne', sans-serif;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      white-space: nowrap; transition: background 0.15s;
+    }
+    .btn-dl:hover { background: #178F67; }
+    audio { width: 100%; margin-top: 12px; border-radius: 8px; }
+
+    /* Samples */
+    .sample-section { margin-top: 1.25rem; border-top: 1px solid #eee; padding-top: 1.25rem; }
+    .sample-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 14px; border: 1px solid #ddd; border-radius: 20px;
+      background: #f7f7f5; font-size: 12px; color: #666; cursor: pointer;
+      transition: all 0.15s; font-family: 'Hind Siliguri', sans-serif;
+    }
+    .chip:hover { background: #e1f5ee; border-color: #1D9E75; color: #0F6E56; }
+
+    .info-box {
+      padding: 10px 14px; border-radius: 10px;
+      background: #fffbeb; border: 1px solid #fcd34d;
+      font-size: 12px; color: #92400e; line-height: 1.6; margin-top: 10px;
+    }
+
+    footer { margin-top: 1.5rem; font-size: 12px; color: #bbb; text-align: center; }
+
+    @media (max-width: 480px) {
+      .tts-card { padding: 1.25rem; }
+      .controls-row { grid-template-columns: 1fr; }
+      .btn-row { flex-direction: column; }
+      .voice-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="tts-card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="icon-wrap">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>Voice Studio v2</h1>
+      <p>Bangla ও English — Google TTS + Browser Voice সহ</p>
+    </div>
+  </div>
+
+  <!-- Engine Selector -->
+  <div class="engine-section">
+    <span class="engine-label">Voice Engine বেছে নিন</span>
+    <div class="engine-tabs">
+      <button class="engine-tab active" id="engGoogle" onclick="setEngine('google')">
+        🌐 Google TTS <span class="engine-badge badge-google">Natural</span>
+      </button>
+      <button class="engine-tab" id="engBrowser" onclick="setEngine('browser')">
+        🖥️ Browser TTS <span class="engine-badge badge-browser">Offline</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Language Tabs -->
+  <div class="lang-tabs">
+    <button class="lang-tab active" id="tabBn" onclick="setLang('bn')">বাংলা</button>
+    <button class="lang-tab" id="tabEn" onclick="setLang('en')">English</button>
+    <button class="lang-tab" id="tabHi" onclick="setLang('hi')">हिंदी</button>
+    <button class="lang-tab" id="tabAuto" onclick="setLang('auto')">Auto</button>
+  </div>
+
+  <!-- Textarea -->
+  <div class="textarea-wrap">
+    <textarea id="ttsText" placeholder="এখানে আপনার বাংলা বা ইংরেজি লিখুন..." oninput="updateCount(); clearAudio();"></textarea>
+    <span class="char-count" id="charCount">0 / 1000</span>
+  </div>
+
+  <!-- Google Panel -->
+  <div id="googlePanel" class="google-panel">
+    <div class="google-panel-title">
+      <span>🎙️</span> Bangla Voice নির্বাচন করুন (Google TTS)
+    </div>
+    <div class="voice-grid" id="voiceGrid"></div>
+    <div class="info-box" style="margin-top:10px;">
+      ⚠️ Google TTS বাংলা voice শুনতে পাবেন — কিন্তু <strong>CORS restriction</strong>-এর কারণে সরাসরি browser থেকে API call কাজ নাও করতে পারে। সেক্ষেত্রে <strong>Browser TTS</strong> engine ব্যবহার করুন।
+    </div>
+  </div>
+
+  <!-- Browser Panel -->
+  <div id="browserPanel" class="browser-panel" style="display:none;">
+    <div class="ctrl-group">
+      <label>Browser Voice নির্বাচন করুন</label>
+      <select class="voice-select" id="voiceSelect" onchange="clearAudio()"></select>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-row">
+    <div class="ctrl-group">
+      <label>গতি (Speed)</label>
+      <div class="slider-row">
+        <input type="range" min="0.5" max="2" step="0.1" value="1" id="rateSlider"
+          oninput="document.getElementById('rateVal').textContent=parseFloat(this.value).toFixed(1)+'x';">
+        <span class="slider-val" id="rateVal">1.0x</span>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>পিচ (Pitch)</label>
+      <div class="slider-row">
+        <input type="range" min="0.5" max="2" step="0.1" value="1" id="pitchSlider"
+          oninput="document.getElementById('pitchVal').textContent=parseFloat(this.value).toFixed(1);">
+        <span class="slider-val" id="pitchVal">1.0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn-speak" onclick="speak()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+      বলুন (Speak)
+    </button>
+    <button class="btn-icon btn-record" onclick="speakAndRecord()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+      Record & Save
+    </button>
+    <button class="btn-icon" onclick="stopAll()">&#9632; Stop</button>
+    <button class="btn-icon" onclick="clearText()">Clear</button>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">লিখুন এবং Speak করুন</span>
+    <div class="wave-wrap" id="waveWrap">
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    </div>
+  </div>
+
+  <!-- Download -->
+  <div class="download-section" id="downloadSection">
+    <div class="download-label">রেকর্ড করা ফাইল</div>
+    <div class="recording-info">
+      <span style="font-size:20px;">🎵</span>
+      <div class="rec-text">
+        <strong id="recFileName">voice_output.webm</strong>
+        <span id="recSize">প্রস্তুত</span>
+      </div>
+      <button class="btn-dl" onclick="downloadAudio()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h2z"/></svg>
+        Download
+      </button>
+    </div>
+    <div id="audioPlayer"></div>
+  </div>
+
+  <!-- Samples -->
+  <div class="sample-section">
+    <div class="sample-label">Sample texts</div>
+    <div class="sample-chips" id="chips"></div>
+  </div>
+
+</div>
+<footer>Voice Studio v2 — Google TTS + Web Speech API &bull; Best in Chrome / Edge</footer>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────
+const GOOGLE_VOICES = [
+  // Bangla (Bangladesh)
+  { id:'bn-BD-Standard-A', lang:'bn-BD', name:'Priya',    flag:'🇧🇩', gender:'Female', desc:'নরম মহিলা কণ্ঠ' },
+  { id:'bn-BD-Standard-B', lang:'bn-BD', name:'Rahul',    flag:'🇧🇩', gender:'Male',   desc:'পুরুষ কণ্ঠ' },
+  // Bangla (India)
+  { id:'bn-IN-Standard-A', lang:'bn-IN', name:'Asha',     flag:'🇮🇳', gender:'Female', desc:'ভারতীয় বাংলা' },
+  { id:'bn-IN-Standard-B', lang:'bn-IN', name:'Arjun',    flag:'🇮🇳', gender:'Male',   desc:'ভারতীয় পুরুষ' },
+  { id:'bn-IN-Wavenet-A',  lang:'bn-IN', name:'Wavenet F',flag:'🇮🇳', gender:'Female', desc:'WaveNet Natural' },
+  { id:'bn-IN-Wavenet-B',  lang:'bn-IN', name:'Wavenet M',flag:'🇮🇳', gender:'Male',   desc:'WaveNet Natural' },
+  // English
+  { id:'en-US-Neural2-F',  lang:'en-US', name:'Aria',     flag:'🇺🇸', gender:'Female', desc:'Neural2 Natural' },
+  { id:'en-US-Neural2-D',  lang:'en-US', name:'Davis',    flag:'🇺🇸', gender:'Male',   desc:'Neural2 Natural' },
+  { id:'en-GB-Neural2-A',  lang:'en-GB', name:'Sophie',   flag:'🇬🇧', gender:'Female', desc:'British Female' },
+  { id:'en-GB-Neural2-B',  lang:'en-GB', name:'James',    flag:'🇬🇧', gender:'Male',   desc:'British Male' },
+  // Hindi
+  { id:'hi-IN-Standard-A', lang:'hi-IN', name:'Ananya',   flag:'🇮🇳', gender:'Female', desc:'Hindi Female' },
+  { id:'hi-IN-Standard-B', lang:'hi-IN', name:'Aryan',    flag:'🇮🇳', gender:'Male',   desc:'Hindi Male' },
+];
+
+const SAMPLES = {
+  bn: ['আমি বাংলায় কথা বলতে পারি।','বাংলাদেশ একটি সুন্দর দেশ।','আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।','শিক্ষাই জাতির মেরুদণ্ড।','তুমি কেমন আছো? আজকের দিনটি সুন্দর।'],
+  en: ['The quick brown fox jumps over the lazy dog.','Hello! How are you doing today?','Technology is changing the world rapidly.','Welcome to Voice Studio!'],
+  hi: ['नमस्ते, आप कैसे हैं?','भारत एक महान देश है।','शिक्षा सबसे बड़ा हथियार है।'],
+};
+
+// ─── STATE ────────────────────────────────────────────────
+let currentEngine  = 'google';
+let currentLang    = 'bn';
+let selectedVoice  = GOOGLE_VOICES[0];
+let synth          = window.speechSynthesis;
+let browserVoices  = [];
+let mediaRecorder  = null;
+let audioChunks    = [];
+let recordedBlob   = null;
+let currentAudio   = null;
+let isPlaying      = false;
+
+// ─── INIT ─────────────────────────────────────────────────
+renderVoiceGrid();
+renderChips();
+loadBrowserVoices();
+if (synth && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadBrowserVoices;
+setTimeout(loadBrowserVoices, 600);
+
+function loadBrowserVoices() {
+  if (!synth) return;
+  browserVoices = synth.getVoices();
+  updateBrowserVoiceList();
+}
+
+// ─── ENGINE ───────────────────────────────────────────────
+function setEngine(engine) {
+  currentEngine = engine;
+  document.getElementById('engGoogle').classList.toggle('active', engine === 'google');
+  document.getElementById('engBrowser').classList.toggle('active', engine === 'browser');
+  document.getElementById('googlePanel').style.display  = engine === 'google'  ? 'block' : 'none';
+  document.getElementById('browserPanel').style.display = engine === 'browser' ? 'block' : 'none';
+  clearAudio(); stopAll();
+}
+
+// ─── LANGUAGE ─────────────────────────────────────────────
+function setLang(lang) {
+  currentLang = lang;
+  ['tabBn','tabEn','tabHi','tabAuto'].forEach(id => document.getElementById(id).classList.remove('active'));
+  const map = { bn:'tabBn', en:'tabEn', hi:'tabHi', auto:'tabAuto' };
+  document.getElementById(map[lang]).classList.add('active');
+
+  const ta = document.getElementById('ttsText');
+  ta.placeholder = lang === 'bn'   ? 'এখানে আপনার বাংলা লিখুন...' :
+                   lang === 'en'   ? 'Type your English text here...' :
+                   lang === 'hi'   ? 'यहाँ हिंदी में लिखें...' :
+                                     'লিখুন বা Type করুন — ভাষা নিজে বুঝবে...';
+
+  renderVoiceGrid();
+  updateBrowserVoiceList();
+  renderChips();
+  clearAudio();
+}
+
+// ─── GOOGLE VOICE GRID ────────────────────────────────────
+function renderVoiceGrid() {
+  const grid = document.getElementById('voiceGrid');
+  grid.innerHTML = '';
+  let filtered = GOOGLE_VOICES.filter(v => {
+    if (currentLang === 'bn')   return v.lang.startsWith('bn');
+    if (currentLang === 'en')   return v.lang.startsWith('en');
+    if (currentLang === 'hi')   return v.lang.startsWith('hi');
+    return true;
+  });
+  filtered.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'voice-card' + (selectedVoice.id === v.id ? ' active' : '');
+    card.innerHTML = `<div class="vc-icon">${v.flag} ${v.gender === 'Female' ? '👩' : '👨'}</div>
+                      <div class="vc-name">${v.name}</div>
+                      <div class="vc-lang">${v.desc}</div>`;
+    card.onclick = () => { selectedVoice = v; renderVoiceGrid(); clearAudio(); };
+    grid.appendChild(card);
+  });
+  if (!filtered.find(v => v.id === selectedVoice.id) && filtered.length) selectedVoice = filtered[0];
+}
+
+// ─── BROWSER VOICE LIST ───────────────────────────────────
+function updateBrowserVoiceList() {
+  const sel = document.getElementById('voiceSelect');
+  sel.innerHTML = '';
+  let filtered = [];
+  if (currentLang === 'bn' || currentLang === 'auto')
+    browserVoices.filter(v => v.lang.startsWith('bn')).forEach(v => filtered.push({ voice:v, label:v.name+' (বাংলা)' }));
+  if (currentLang === 'en' || currentLang === 'auto')
+    browserVoices.filter(v => v.lang.startsWith('en')).forEach(v => filtered.push({ voice:v, label:v.name }));
+  if (currentLang === 'hi' || currentLang === 'auto')
+    browserVoices.filter(v => v.lang.startsWith('hi')).forEach(v => filtered.push({ voice:v, label:v.name+' (Hindi)' }));
+  if (!filtered.length)
+    browserVoices.forEach(v => filtered.push({ voice:v, label:v.name+' ('+v.lang+')' }));
+  filtered.forEach((item, i) => {
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = item.label;
+    sel.appendChild(opt);
+  });
+  sel._voices = filtered.map(f => f.voice);
+}
+
+// ─── SAMPLES ──────────────────────────────────────────────
+function renderChips() {
+  const wrap = document.getElementById('chips');
+  wrap.innerHTML = '';
+  const list = currentLang === 'en' ? SAMPLES.en :
+               currentLang === 'hi' ? SAMPLES.hi :
+               currentLang === 'auto' ? [...SAMPLES.bn, ...SAMPLES.en] :
+               SAMPLES.bn;
+  list.forEach(t => {
+    const c = document.createElement('button');
+    c.className = 'chip';
+    c.textContent = t.length > 32 ? t.slice(0,32)+'…' : t;
+    c.title = t;
+    c.onclick = () => { document.getElementById('ttsText').value = t; updateCount(); clearAudio(); };
+    wrap.appendChild(c);
+  });
+}
+
+function updateCount() {
+  const len = document.getElementById('ttsText').value.length;
+  document.getElementById('charCount').textContent = len + ' / 1000';
+}
+
+// ─── DETECT LANG ──────────────────────────────────────────
+function detectLang(text) {
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-BD';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+  return 'en-US';
+}
+
+// ─── SPEAK ────────────────────────────────────────────────
+function speak() {
+  const text = document.getElementById('ttsText').value.trim();
+  if (!text) { setStatus('error','কিছু লিখুন প্রথমে!'); return; }
+  if (currentEngine === 'google') speakGoogle(text);
+  else speakBrowser(text);
+}
+
+// Google TTS
+function speakGoogle(text) {
+  stopAll();
+  const voice = selectedVoice;
+  const rate  = parseFloat(document.getElementById('rateSlider').value);
+  const pitch = parseFloat(document.getElementById('pitchSlider').value);
+
+  // Use Google Translate TTS (free, no API key needed for short text)
+  const lang = currentLang === 'auto' ? detectLang(text).split('-')[0] :
+               currentLang === 'bn'   ? 'bn' :
+               currentLang === 'en'   ? 'en' :
+               currentLang === 'hi'   ? 'hi' : 'bn';
+
+  // Split into chunks ≤200 chars (GT limit)
+  const chunks = splitText(text, 200);
+  setStatus('loading', 'লোড হচ্ছে...');
+  playChunks(chunks, lang, rate, 0);
+}
+
+function splitText(text, maxLen) {
+  const result = [];
+  while (text.length > maxLen) {
+    let cut = text.lastIndexOf(' ', maxLen);
+    if (cut <= 0) cut = maxLen;
+    result.push(text.slice(0, cut).trim());
+    text = text.slice(cut).trim();
+  }
+  if (text) result.push(text);
+  return result;
+}
+
+function playChunks(chunks, lang, rate, idx) {
+  if (idx >= chunks.length) { setStatus('success','সম্পন্ন হয়েছে ✓'); isPlaying = false; return; }
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunks[idx])}&tl=${lang}&ttsspeed=${rate}&client=tw-ob`;
+  const audio = new Audio();
+  audio.crossOrigin = 'anonymous';
+  currentAudio = audio;
+  isPlaying = true;
+  audio.src = url;
+  audio.playbackRate = rate;
+  audio.onplay    = () => setStatus('speaking','বলছে... ('+(idx+1)+'/'+chunks.length+')');
+  audio.onended   = () => playChunks(chunks, lang, rate, idx + 1);
+  audio.onerror   = () => {
+    // Fallback to browser TTS silently
+    setStatus('loading','Browser TTS দিয়ে চেষ্টা করছে...');
+    speakBrowserFallback(chunks.slice(idx).join(' '));
+  };
+  audio.play().catch(() => {
+    setStatus('loading','Browser TTS দিয়ে চেষ্টা করছে...');
+    speakBrowserFallback(chunks.slice(idx).join(' '));
+  });
+}
+
+function speakBrowserFallback(text) {
+  if (!synth) { setStatus('error','Voice engine কাজ করছে না।'); return; }
+  const utter = buildUtterance(text);
+  if (!utter) return;
+  utter.onstart = () => setStatus('speaking','বলছে (Browser)...');
+  utter.onend   = () => { setStatus('success','সম্পন্ন হয়েছে ✓'); isPlaying = false; };
+  utter.onerror = e => setStatus('error','সমস্যা: '+e.error);
+  synth.speak(utter);
+}
+
+// Browser TTS
+function speakBrowser(text) {
+  if (!synth) { setStatus('error','Browser TTS সাপোর্ট নেই।'); return; }
+  synth.cancel();
+  const utter = buildUtterance(text);
+  if (!utter) return;
+  utter.onstart = () => setStatus('speaking','বলছে...');
+  utter.onend   = () => setStatus('success','সম্পন্ন হয়েছে ✓');
+  utter.onerror = e => setStatus('error','সমস্যা: '+e.error);
+  synth.speak(utter);
+}
+
+function buildUtterance(text) {
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate  = parseFloat(document.getElementById('rateSlider').value);
+  utter.pitch = parseFloat(document.getElementById('pitchSlider').value);
+  const sel = document.getElementById('voiceSelect');
+  if (sel._voices && sel._voices[sel.selectedIndex]) {
+    utter.voice = sel._voices[sel.selectedIndex];
+    utter.lang  = utter.voice.lang;
+  } else {
+    utter.lang = currentLang === 'auto' ? detectLang(text) :
+                 currentLang === 'bn'   ? 'bn-BD' :
+                 currentLang === 'hi'   ? 'hi-IN' : 'en-US';
+  }
+  return utter;
+}
+
+// ─── RECORD & SAVE ────────────────────────────────────────
+function speakAndRecord() {
+  const text = document.getElementById('ttsText').value.trim();
+  if (!text) { setStatus('error','কিছু লিখুন প্রথমে!'); return; }
+  stopAll(); clearAudio();
+
+  if (currentEngine === 'google') {
+    recordGoogleAudio(text);
+  } else {
+    recordBrowserAudio(text);
+  }
+}
+
+function recordGoogleAudio(text) {
+  const lang = currentLang === 'auto' ? detectLang(text).split('-')[0] :
+               currentLang === 'bn' ? 'bn' : currentLang === 'hi' ? 'hi' : 'en';
+  const rate = parseFloat(document.getElementById('rateSlider').value);
+  const chunks = splitText(text, 200);
+
+  setStatus('loading','Audio লোড হচ্ছে...');
+
+  // Fetch all chunks as blobs and concatenate
+  const fetches = chunks.map(chunk => {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=${lang}&ttsspeed=${rate}&client=tw-ob`;
+    return fetch(url).then(r => r.blob()).catch(() => null);
+  });
+
+  Promise.all(fetches).then(blobs => {
+    const valid = blobs.filter(Boolean);
+    if (!valid.length) {
+      setStatus('error','Google TTS থেকে audio আনা যায়নি — Browser TTS দিয়ে record করুন।');
+      return;
+    }
+    const combined = new Blob(valid, { type: 'audio/mpeg' });
+    recordedBlob = combined;
+    showDownload(combined, 'mp3');
+    setStatus('success','রেকর্ড সম্পন্ন — Download করুন ✓');
+  }).catch(() => {
+    setStatus('error','CORS সমস্যা — Browser TTS engine ব্যবহার করুন।');
+  });
+}
+
+function recordBrowserAudio(text) {
+  if (!synth) { setStatus('error','Browser TTS সাপোর্ট নেই।'); return; }
+  const utter = buildUtterance(text);
+  if (!utter) return;
+
+  const mimeTypes = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'];
+  const mimeType  = mimeTypes.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e) { return false; } }) || '';
+
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    mediaRecorder = new MediaRecorder(dest.stream, mimeType ? { mimeType } : {});
+    audioChunks = [];
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      showDownload(recordedBlob);
+      audioCtx.close();
+    };
+    utter.onstart = () => { mediaRecorder.start(100); setStatus('recording','রেকর্ড হচ্ছে... 🔴'); };
+    utter.onend   = () => {
+      setTimeout(() => {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        setStatus('success','রেকর্ড সম্পন্ন — Download করুন ✓');
+      }, 300);
+    };
+    utter.onerror = e => {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      setStatus('error','সমস্যা: '+e.error);
+    };
+    synth.speak(utter);
+  } catch (err) {
+    setStatus('error','Recording সাপোর্ট নেই। Chrome ব্যবহার করুন।');
+  }
+}
+
+// ─── DOWNLOAD ─────────────────────────────────────────────
+function showDownload(blob, forcedExt) {
+  document.getElementById('downloadSection').style.display = 'block';
+  const ext = forcedExt || (blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm');
+  document.getElementById('recFileName').textContent = 'voice_output.' + ext;
+  document.getElementById('recSize').textContent = Math.round(blob.size / 1024) + ' KB';
+  const url = URL.createObjectURL(blob);
+  document.getElementById('audioPlayer').innerHTML =
+    `<audio controls><source src="${url}" type="${blob.type}"></audio>`;
+}
+
+function downloadAudio() {
+  if (!recordedBlob) return;
+  const ext = recordedBlob.type.includes('mp4') ? 'mp4' : recordedBlob.type.includes('ogg') ? 'ogg' : recordedBlob.type.includes('mpeg') ? 'mp3' : 'webm';
+  const url = URL.createObjectURL(recordedBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'voice_output.' + ext;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+// ─── UTILS ────────────────────────────────────────────────
+function stopAll() {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (synth) synth.cancel();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  isPlaying = false;
+  setStatus('idle','থামানো হয়েছে।');
+}
+
+function clearText() {
+  document.getElementById('ttsText').value = '';
+  updateCount(); clearAudio();
+  setStatus('idle','লিখুন এবং Speak করুন');
+}
+
+function clearAudio() {
+  recordedBlob = null;
+  document.getElementById('downloadSection').style.display = 'none';
+  document.getElementById('audioPlayer').innerHTML = '';
+}
+
+function setStatus(state, msg) {
+  const classes = { speaking:'speaking', loading:'loading', recording:'recording', error:'error', success:'success' };
+  document.getElementById('statusDot').className = 'dot ' + (classes[state]||'');
+  document.getElementById('statusText').textContent = msg;
+  document.getElementById('waveWrap').className = 'wave-wrap' + (['speaking','recording','loading'].includes(state) ? ' active' : '');
+}
+</script>
+</body>
+</html>
